@@ -1,0 +1,14 @@
+{
+  "terminal.integrated.cwd": "${workspaceFolder}",
+  "terminal.integrated.profiles.windows": {
+    "AutoEnv (Cmd)": {
+      "path": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "/k",
+        ".vscode\\autoenv.bat"
+      ]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "AutoEnv (Cmd)",
+  "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe"
+}
