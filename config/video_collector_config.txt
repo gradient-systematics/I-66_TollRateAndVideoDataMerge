@@ -1,0 +1,29 @@
+# Video Collector Configuration
+# Lines starting with # are comments
+
+# Base folder containing camera subfolders with video files
+BASE_VIDEO_FOLDER=C:\Users\aligr\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-video collection
+
+# Destination folder where matched videos will be copied
+DESTINATION_FOLDER=C:\Users\aligr\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-AMA video sample
+
+# Path to aggregated toll rates Excel file
+TOLL_RATES_FILE=C:\Git_projects\I-66_TollRateAndVideoDataMerge\data\output\aggregated_toll_rates.xlsx
+
+# Camera names to process (comma-separated)
+CAMERA_NAMES=I-66_MM_61.6_EB,I-66_MM_60.2_WB
+
+# Time window for matching toll rates with videos (in minutes)
+# Videos within ± this window of a toll rate timestamp will be considered matches
+TIME_WINDOW_MINUTES=7.5
+
+# Filter for weekdays only (Monday-Friday)
+# Set to True to only collect videos recorded on weekdays
+# Note: Videos are stamped in Central Time but recorded in Eastern Time (1 hour ahead)
+# The system will adjust for this timezone difference
+WEEKDAY_ONLY=True
+
+# Minimum file size for videos (in megabytes)
+# Videos smaller than this will be skipped (helps filter out short/corrupt files)
+# Approximately 15 MB = 10 minutes of video
+MIN_FILE_SIZE_MB=15

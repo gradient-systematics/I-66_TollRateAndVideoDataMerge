@@ -38,10 +38,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Stop immediately if any step fails. Without this flag the script continues running remaining steps.",
     )
+    parser.add_argument(
+        "--assume-duration-minutes",
+        type=int,
+        default=None,
+        help="Pass through to video_inventory.py so it skips ffprobe and assumes a fixed duration for every video.",
+    )
     return parser.parse_args(argv)
 
 
-def run_pipeline(python_exe: Path, stop_on_error: bool) -> None:
+def run_pipeline(python_exe: Path, stop_on_error: bool, assume_duration: int | None) -> None:
     steps: List[Tuple[str, Path]] = [
         ("Video inventory", Path("src") / "video_inventory.py"),
         ("Toll rate aggregation", Path("src") / "toll_rate_aggregator.py"),
@@ -51,6 +57,8 @@ def run_pipeline(python_exe: Path, stop_on_error: bool) -> None:
 
     for label, script_path in steps:
         command = [str(python_exe), str(script_path)]
+        if label == "Video inventory" and assume_duration is not None:
+            command.extend(["--assume-duration-minutes", str(assume_duration)])
         print(f"\n=== Running {label}: {' '.join(command)} ===")
         result = subprocess.run(command, check=False)
         if result.returncode == 0:
@@ -63,7 +71,7 @@ def run_pipeline(python_exe: Path, stop_on_error: bool) -> None:
 
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
-    run_pipeline(args.python, args.stop_on_error)
+    run_pipeline(args.python, args.stop_on_error, args.assume_duration_minutes)
 
 
 if __name__ == "__main__":

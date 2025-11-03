@@ -43,6 +43,7 @@ Follow this guide to stand up the toolchain, process new camera video batches, a
 ## Customization
 - Run individual scripts when only part of the workflow needs updating:
   - `python src\video_inventory.py --roots "D:\Videos" --output-dir "D:\Reports"`
+	- `python src\video_inventory.py --assume-duration-minutes 15` (treats every existing file as a 15-minute clip so OneDrive placeholders stay cloud-only)
   - `python src\toll_rate_aggregator.py --roots ... --output-dir ...`
   - `python src\video_toll_matcher.py --threshold 12`
   - `python src\video_toll_plotter.py --dpi 200`

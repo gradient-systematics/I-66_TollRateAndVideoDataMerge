@@ -139,7 +139,9 @@ def round_to_nearest_quarter(dt: datetime) -> datetime:
     return lower_time
 
 
-def collect_video_records(roots: Sequence[Path]) -> Tuple[List[VideoRecord], List[LogEntry]]:
+def collect_video_records(
+    roots: Sequence[Path], assume_duration_minutes: Optional[int] = None
+) -> Tuple[List[VideoRecord], List[LogEntry]]:
     records: List[VideoRecord] = []
     logs: List[LogEntry] = []
 
@@ -169,12 +171,17 @@ def collect_video_records(roots: Sequence[Path]) -> Tuple[List[VideoRecord], Lis
                     continue
 
                 camera, capture_dt = parsed
-                duration_seconds = probe_duration_seconds(file_path)
-                if duration_seconds is None:
-                    logs.append(LogEntry(file_path, "missing_duration", "Unable to read media duration via ffprobe"))
-                    continue
-
-                duration_minutes = int(duration_seconds // 60)
+                if assume_duration_minutes is None:
+                    duration_seconds = probe_duration_seconds(file_path)
+                    if duration_seconds is None:
+                        logs.append(
+                            LogEntry(file_path, "missing_duration", "Unable to read media duration via ffprobe")
+                        )
+                        continue
+                    duration_minutes = int(duration_seconds // 60)
+                else:
+                    duration_minutes = assume_duration_minutes
+                    duration_seconds = float(duration_minutes * 60)
                 minute_bucket = capture_dt.replace(second=0, microsecond=0)
                 records.append(
                     VideoRecord(
@@ -296,12 +303,25 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         type=Path,
         help="Output directory for Excel and log files (default: data/output).",
     )
+    parser.add_argument(
+        "--assume-duration-minutes",
+        type=int,
+        default=None,
+        help="Skip ffprobe and assume every video has this many minutes of footage (default: probe each file).",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.assume_duration_minutes is not None and args.assume_duration_minutes <= 0:
+        raise SystemExit("--assume-duration-minutes must be a positive integer")
+    if args.assume_duration_minutes is not None:
+        logging.info(
+            "Skipping ffprobe; assuming %s minute duration for each detected video.",
+            args.assume_duration_minutes,
+        )
     if args.roots:
         roots = [Path(path) for path in args.roots]
     else:
@@ -312,7 +332,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 f"{args.config} with one path per line."
             )
 
-    records, logs = collect_video_records(roots)
+    records, logs = collect_video_records(roots, args.assume_duration_minutes)
     deduped_records, dedupe_logs = deduplicate_records(records)
     logs.extend(dedupe_logs)
 

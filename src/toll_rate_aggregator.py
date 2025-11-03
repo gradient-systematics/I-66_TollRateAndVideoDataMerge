@@ -120,12 +120,17 @@ def discover_input_files(roots: Iterable[str]) -> List[Path]:
 
 def load_dataframe(file_path: Path) -> pd.DataFrame:
     if file_path.suffix.lower() == ".xlsx":
-        with pd.ExcelFile(file_path) as workbook:
-            if len(workbook.sheet_names) != 1:
-                raise TollAggregationError(
-                    f"File {file_path} contains {len(workbook.sheet_names)} sheets; expected exactly one."
-                )
-            df = pd.read_excel(workbook, sheet_name=workbook.sheet_names[0])
+        try:
+            with pd.ExcelFile(file_path, engine='openpyxl') as workbook:
+                if len(workbook.sheet_names) != 1:
+                    raise TollAggregationError(
+                        f"File {file_path} contains {len(workbook.sheet_names)} sheets; expected exactly one."
+                    )
+                df = pd.read_excel(workbook, sheet_name=workbook.sheet_names[0], engine='openpyxl')
+        except (ValueError, Exception) as exc:
+            raise TollAggregationError(
+                f"Unable to read Excel file {file_path.name}: {str(exc)}"
+            ) from exc
     else:
         df = pd.read_csv(file_path)
 
