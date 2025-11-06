@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import zipfile
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -120,12 +121,15 @@ def discover_input_files(roots: Iterable[str]) -> List[Path]:
 
 def load_dataframe(file_path: Path) -> pd.DataFrame:
     if file_path.suffix.lower() == ".xlsx":
-        with pd.ExcelFile(file_path) as workbook:
-            if len(workbook.sheet_names) != 1:
-                raise TollAggregationError(
-                    f"File {file_path} contains {len(workbook.sheet_names)} sheets; expected exactly one."
-                )
-            df = pd.read_excel(workbook, sheet_name=workbook.sheet_names[0])
+        try:
+            with pd.ExcelFile(file_path) as workbook:
+                if len(workbook.sheet_names) != 1:
+                    raise TollAggregationError(
+                        f"File {file_path} contains {len(workbook.sheet_names)} sheets; expected exactly one."
+                    )
+                df = pd.read_excel(workbook, sheet_name=workbook.sheet_names[0])
+        except (ValueError, zipfile.BadZipFile) as exc:
+            raise TollAggregationError(f"Unable to open Excel file {file_path}: {exc}") from exc
     else:
         df = pd.read_csv(file_path)
 

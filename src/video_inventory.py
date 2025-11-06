@@ -267,13 +267,24 @@ def write_outputs(df_minute: pd.DataFrame, df_quarter: pd.DataFrame, logs: Seque
 def load_roots_from_config(config_path: Path) -> List[Path]:
     if not config_path.exists():
         return []
+
     roots: List[Path] = []
     with config_path.open("r", encoding="utf-8") as handle:
         for raw_line in handle:
             line = raw_line.strip()
             if not line or line.startswith("#"):
                 continue
-            roots.append(Path(line))
+
+            # Allow bullet-style config files: "- C:\path" or "* /data/path"
+            line = line.lstrip("-*• ").strip()
+            if not line:
+                continue
+
+            candidate = Path(line)
+            if candidate.exists():
+                roots.append(candidate)
+            else:
+                LOGGER.info("Skipping missing root directory: %s", candidate)
     return roots
 
 

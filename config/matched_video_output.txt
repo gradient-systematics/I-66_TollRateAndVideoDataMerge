@@ -1,0 +1,3 @@
+# Destination root for videos that have verified toll data.
+# Provide an absolute path; the matcher will create camera subfolders as needed.
+C:\Users\gradi\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-AMA TTG videos

@@ -2,6 +2,13 @@
 
 Record meaningful updates to templates, instructions, and supporting assets. Keep entries chronological (newest first) so teams can trace how the documentation evolved.
 
+## 2025-11-05 — Version v0.0.2
+- **Summary**: Added a matched-video destination config and extended the matcher template to copy qualifying videos after toll alignment.
+- **Affected Files**: `config/matched_video_output.txt`, `src/video_toll_matcher.py`, `docs/templates/GENERAL_INSTRUCTIONS.md`
+- **Reason**: Ensure teams can automatically stage matched clips in a shared OneDrive location without manual intervention.
+- **Validation**: Manual reasoning about filesystem operations and configuration parsing; no automated tests executed yet.
+- **Next Steps**: Verify the configured OneDrive path exists on target machines and update local configs if directory structures differ.
+
 ## 2025-10-20 — Version v0.0.1
 - **Summary**: Moved Markdown templates into `docs/templates/` and added a folder README to clarify usage.
 - **Affected Files**: `docs/templates/*.md`, `docs/templates/README.md`, `README.md`, `scripts/github_bootstrap_repo.py`

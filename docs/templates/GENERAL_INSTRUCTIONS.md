@@ -26,6 +26,7 @@ Use these guidelines when adapting this template for a new project. They complem
 - Tests accompany their modules under `tests/` with mirrored structure.
 - Documentation (planning notes, retrospectives, manuals) goes in `docs/`.
 - Configuration samples or manifests belong in `config/` (never commit raw secrets).
+- Maintain `config/matched_video_output.txt` with the absolute destination for toll-aligned video copies; keep the path current across environments.
 - Data samples or generated artifacts should land in `data/` (or `outputs/` if created); commit only curated examples under `data/samples/` for reuse, and ensure they reflect the latest format while keeping bulk/generated files gitignored.
 - Exploratory notebooks stay in `notebooks/`; move production-ready logic into `src/`.
 - Deprecated or historical assets should move to `archive/` with context about their retirement.
