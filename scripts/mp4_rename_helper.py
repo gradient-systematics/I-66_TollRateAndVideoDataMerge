@@ -1,5 +1,9 @@
 """mp4_rename_helper
 Purpose: Standardize I-66 MP4 filenames from the legacy pattern to the current convention.
+CLI usage:
+- Run `python scripts\mp4_rename_helper.py <base_dir>` for dry-run diagnostics (default behavior).
+- Add `--apply` to write renames and create any needed location-specific subdirectories.
+- Add `--mapping-csv path\to\map.csv` to remap mile markers before generating target names.
 Inputs: Base directory path, optional mile-marker mapping CSV, dry-run toggle via CLI flags.
 Outputs: Renamed files (or a dry-run report) plus console diagnostics for skipped items.
 Dependencies: Standard library modules only (pathlib, re, argparse, csv, logging).
@@ -17,7 +21,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 
 FILENAME_PATTERN = re.compile(
-	r"^(?P<mile>\d+(?:\.\d+)?)_(?P<direction>(?:EB|WB|NB|SB))-(?P<date>\d{8})-(?P<time>\d{6})\.mp4$",
+	r"^(?P<mile>\d+(?:\.\d+)?)(?:_(?P<direction>EB|WB|NB|SB))(?P<location>(?:_[^-]+)*)-(?P<date>\d{8})-(?P<time>\d{6})\.mp4$",
 	re.IGNORECASE,
 )
 
@@ -58,15 +62,19 @@ def load_mile_mapping(mapping_path: Optional[Path]) -> Dict[str, str]:
 	return mapping
 
 
-def build_new_name(match: re.Match[str], mapping: Dict[str, str]) -> str:
-	"""Construct the new filename using the parsed components."""
+def build_new_name(match: re.Match[str], mapping: Dict[str, str]) -> Tuple[str, Optional[str]]:
+	"""Construct the new filename and optional target subdirectory."""
 
 	mile = match.group("mile")
 	direction = match.group("direction").upper()
 	date_part = match.group("date")
 	time_part = match.group("time")
 	updated_mile = mapping.get(mile, mile)
-	return f"I-66_MM_{updated_mile}_{direction}_{date_part}_{time_part}.mp4"
+	location = match.group("location") or ""
+	prefix = f"I-66_MM_{updated_mile}_{direction}{location}"
+	filename = f"{prefix}_{date_part}_{time_part}.mp4"
+	subdir = prefix if location else None
+	return filename, subdir
 
 
 def rename_mp4_files(
@@ -98,8 +106,9 @@ def rename_mp4_files(
 			logger.debug("Skipping unmatched file: %s", file_path)
 			continue
 
-		target_name = build_new_name(match, mapping)
-		target_path = file_path.with_name(target_name)
+		target_name, target_dir_name = build_new_name(match, mapping)
+		resolved_dir = file_path.parent if target_dir_name is None else file_path.parent / target_dir_name
+		target_path = resolved_dir / target_name
 
 		if target_path.exists() and target_path != file_path:
 			collisions += 1
@@ -115,6 +124,7 @@ def rename_mp4_files(
 			continue
 		logger.info("Renaming %s -> %s", source, target.name)
 		if not dry_run:
+			target.parent.mkdir(parents=True, exist_ok=True)
 			try:
 				source.rename(target)
 				renamed += 1
