@@ -10,6 +10,7 @@ named in the form ``<camera>_YYYYMMDD_HHMMSS.<ext>`` and will:
 * Produce an Excel workbook with two sheets:
   - Sheet ``by_minute`` keyed by exact minute.
   - Sheet ``by_quarter_hour`` keyed by the nearest quarter-hour (ties round down).
+    - Each sheet includes companion ``<camera>_path`` columns with the originating file path.
 * Emit a CSV log describing any files that could not be parsed or were skipped.
 
 Paths can be supplied via ``config/video_paths.txt`` (one per line) or overridden
@@ -219,31 +220,37 @@ def deduplicate_records(records: Iterable[VideoRecord]) -> Tuple[List[VideoRecor
 
 def build_dataframe(records: Sequence[VideoRecord], rounder) -> pd.DataFrame:
     cameras = sorted({record.camera for record in records})
-    grid: Dict[datetime, Dict[str, int]] = defaultdict(dict)
+    duration_grid: Dict[datetime, Dict[str, int]] = defaultdict(dict)
+    path_grid: Dict[datetime, Dict[str, str]] = defaultdict(dict)
 
     for record in records:
         bucket = rounder(record.capture_dt)
         bucket_key = bucket.replace(second=0, microsecond=0)
-        current = grid[bucket_key].get(record.camera)
+        current = duration_grid[bucket_key].get(record.camera)
         if current is None or record.duration_minutes > current:
-            grid[bucket_key][record.camera] = record.duration_minutes
+            duration_grid[bucket_key][record.camera] = record.duration_minutes
+            path_grid[bucket_key][record.camera] = str(record.source_path)
 
     rows = []
-    for bucket in sorted(grid):
+    for bucket in sorted(duration_grid):
         row = {
             "date": bucket.date().isoformat(),
             "hour": bucket.hour,
             "minute": bucket.minute,
         }
         for camera in cameras:
-            row[camera] = grid[bucket].get(camera, "")
+            row[camera] = duration_grid[bucket].get(camera, "")
+            row[f"{camera}_path"] = path_grid[bucket].get(camera, "")
         rows.append(row)
 
     if not rows:
-        return pd.DataFrame(columns=["date", "hour", "minute", *cameras])
+        empty_columns = ["date", "hour", "minute", *cameras, *(f"{camera}_path" for camera in cameras)]
+        return pd.DataFrame(columns=empty_columns)
 
     df = pd.DataFrame(rows)
-    df = df["date hour minute".split() + cameras]
+    duration_columns = cameras
+    path_columns = [f"{camera}_path" for camera in cameras]
+    df = df[["date", "hour", "minute", *duration_columns, *path_columns]]
     df = df.sort_values(["date", "hour", "minute"]).reset_index(drop=True)
     return df
 

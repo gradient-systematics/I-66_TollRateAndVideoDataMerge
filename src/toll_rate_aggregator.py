@@ -42,6 +42,7 @@ SEGMENT_COUNT = 179
 SEGMENT_COLUMNS = [f"Segment {idx}" for idx in range(1, SEGMENT_COUNT + 1)]
 FILENAME_PREFIX = "I-66_OD_Pairs_with_Tolls"
 SKIP_KEYWORDS = ("copy", "gradient")
+PLACEHOLDER_PREFIXES = ("calculating",)
 
 
 class TollAggregationError(RuntimeError):
@@ -187,7 +188,7 @@ def parse_timestamp(raw_value, file_path: Path, row_index: int) -> datetime:
     return timestamp.to_pydatetime()
 
 
-def clean_segment_value(raw_value, file_path: Path, column: str, row_index: int) -> Decimal:
+def clean_segment_value(raw_value, file_path: Path, column: str, row_index: int) -> Optional[Decimal]:
     if pd.isna(raw_value):
         raise TollAggregationError(
             f"Value in column '{column}' at row {row_index} of {file_path} is blank; segments must be populated or omitted."
@@ -197,6 +198,9 @@ def clean_segment_value(raw_value, file_path: Path, column: str, row_index: int)
         raise TollAggregationError(
             f"Value in column '{column}' at row {row_index} of {file_path} is empty; segments must be populated or omitted."
         )
+    normalized = text.lower()
+    if any(normalized.startswith(prefix) for prefix in PLACEHOLDER_PREFIXES):
+        return None
     text = text.replace("$", "").replace("*", "")
     text = text.replace(",", "")
     try:
@@ -221,6 +225,8 @@ def iter_clean_rows(df: pd.DataFrame, file_path: Path) -> Iterable[CleanRow]:
             if pd.isna(raw_value) or (isinstance(raw_value, str) and not raw_value.strip()):
                 continue
             value = clean_segment_value(raw_value, file_path, segment, position)
+            if value is None:
+                continue
             segment_values[segment] = value
         if not segment_values:
             continue

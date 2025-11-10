@@ -6,6 +6,6 @@ D - C:\Users\aligr\Gradient Systematics, LL\Gradient-GoogleAPI - Documents\AMA-P
 
 # Server 10-
 C:\Users\gradi\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-video collection
-C:\Users\gradi\Desktop\python_projects\I-66-video_collector\output\captured_videos
-C:\Users\gradi\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-video collection\44.3_WB
-C:\Users\gradi\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-AMA video sample\test
+DC:\Users\gradi\Desktop\python_projects\I-66-video_collector\output\captured_videos
+DC:\Users\gradi\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-video collection\44.3_WB
+DC:\Users\gradi\Gradient Systematics, LL\AMA-I24SL3 - Documents\02-DataCollection\TollDiversion\I-66-AMA video sample\test
