@@ -16,9 +16,10 @@ an exception is raised.
 Row data are keyed by the ``Time`` column and must include segment columns
 named ``Segment 1`` through ``Segment 179`` (columns may be missing in
 individual files; the output will fill them with blank values). All toll
-values are cleaned by removing ``$`` and ``*`` characters and converted to
+Values are cleaned by removing ``$`` and ``*`` characters and converted to
 numbers. If conflicting toll values are detected for the same timestamp and
-segment, the script stops with an explicit error to help resolve the conflict.
+segment, the newer numeric observation overwrites the earlier one so the
+pipeline can continue.
 
 The final workbook contains four time columns (``Date``, ``Hour``,
 ``Minute``, ``Second``) followed by all 179 segment columns.
@@ -233,8 +234,9 @@ def iter_clean_rows(df: pd.DataFrame, file_path: Path) -> Iterable[CleanRow]:
         yield CleanRow(timestamp=timestamp, segment_values=segment_values)
 
 
-def merge_rows(rows: Iterable[CleanRow]) -> Dict[datetime, Dict[str, Decimal]]:
+def merge_rows(rows: Iterable[CleanRow]) -> Tuple[Dict[datetime, Dict[str, Decimal]], int]:
     aggregated: Dict[datetime, Dict[str, Decimal]] = defaultdict(dict)
+    overwrites = 0
     for clean_row in rows:
         time_bucket = clean_row.timestamp
         current_segments = aggregated[time_bucket]
@@ -244,20 +246,21 @@ def merge_rows(rows: Iterable[CleanRow]) -> Dict[datetime, Dict[str, Decimal]]:
                 continue
             existing = current_segments[segment]
             if existing != value:
-                raise TollAggregationError(
-                    f"Conflicting values for {segment} at {time_bucket}: {existing} vs {value}."
-                )
-    return aggregated
+                current_segments[segment] = value
+                overwrites += 1
+    return aggregated, overwrites
 
 
 def aggregate_files(files: Iterable[Path]) -> Tuple[
     Dict[datetime, Dict[str, Decimal]],
     List[Path],
     List[Tuple[Path, str]],
+    int,
 ]:
     aggregated: Dict[datetime, Dict[str, Decimal]] = {}
     skipped_no_data: List[Path] = []
     failed_files: List[Tuple[Path, str]] = []
+    overwrite_conflicts = 0
     for file_path in files:
         print(f"Processing: {file_path}")
         try:
@@ -271,7 +274,8 @@ def aggregate_files(files: Iterable[Path]) -> Tuple[
                 skipped_no_data.append(file_path)
                 print(f"No usable rows found in {file_path}; skipping.")
                 continue
-            merged = merge_rows(rows)
+            merged, merge_overwrites = merge_rows(rows)
+            overwrite_conflicts += merge_overwrites
             for timestamp, segment_map in merged.items():
                 existing = aggregated.get(timestamp)
                 if existing is None:
@@ -282,15 +286,14 @@ def aggregate_files(files: Iterable[Path]) -> Tuple[
                         existing[segment] = value
                         continue
                     if existing[segment] != value:
-                        raise TollAggregationError(
-                            f"Conflicting values for {segment} at {timestamp}: {existing[segment]} vs {value}."
-                        )
+                        overwrite_conflicts += 1
+                        existing[segment] = value
         except TollAggregationError as exc:
             message = str(exc)
             failed_files.append((file_path, message))
             print(f"Skipping {file_path}: {message}")
             continue
-    return aggregated, skipped_no_data, failed_files
+    return aggregated, skipped_no_data, failed_files, overwrite_conflicts
 
 
 def build_output_dataframe(aggregated: Mapping[datetime, Mapping[str, Decimal]]) -> pd.DataFrame:
@@ -337,7 +340,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     f"No roots provided. Supply --roots or populate the config file at {args.config}."
                 )
         files = discover_input_files(roots)
-        aggregated, skipped, failed = aggregate_files(files)
+        aggregated, skipped, failed, conflict_count = aggregate_files(files)
         if not aggregated:
             print("Warning: No toll data rows were aggregated.")
         df = build_output_dataframe(aggregated)
@@ -351,6 +354,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             print("Files skipped due to format issues:")
             for failed_path, reason in failed:
                 print(f"  {failed_path}: {reason}")
+        if conflict_count:
+            print(
+                f"Resolved {conflict_count} conflicting segment values by keeping the most recent numeric entry."
+            )
     except TollAggregationError as exc:
         print(f"Error: {exc}")
         sys.exit(1)
